@@ -120,7 +120,7 @@ details b{color:#fff6de}
       <label>Steuerung<select id="o-ctl"><option value="aim">Zielsteuerung (wie War Thunder)</option><option value="stick">Knüppel (direkt)</option></select></label>
       <label>Empfindlichkeit<select id="o-sens"><option value="2">2 – ruhig</option><option value="3">3</option><option value="4">4</option><option value="5">5 – normal</option><option value="6">6</option><option value="7">7</option><option value="8">8 – flink</option><option value="10">10</option></select></label>
       <label>Kantenglättung<select id="o-aa"><option value="1">an (MSAA 4×)</option><option value="0">aus (bei weißem Bild)</option></select></label>
-      <label>Instrumente<select id="o-inst"><option value="analog">analog, farbig</option><option value="digital">Zahlen</option></select></label>
+      <label>Instrumente<select id="o-inst"><option value="analog">analog, farbig</option><option value="digital">kompakt: alle als Zahlen</option><option value="mini">kompakt: nur Fahrt, Höhe, g</option></select></label>
       <label>Knüppel-Kurve<select id="o-expo"><option value="2">präzise (feine Mitte)</option><option value="1">mittel</option><option value="0">direkt</option></select></label>
       <label>Zielhilfe<select id="o-aid"><option value="2">Markierung + Vorhalt</option><option value="1">nur Markierung</option><option value="0">aus (historisch)</option></select></label>
     </div>
@@ -158,12 +158,23 @@ details b{color:#fff6de}
     <div class="row"><span>Grafik</span><div class="seg" id="qsel2"><button data-q="low">Niedrig</button><button data-q="med">Mittel</button><button data-q="high">Hoch</button></div></div>
     <div class="row"><span>Wetter</span><div class="seg" id="wxsel2"><button data-w="bob">Hochsommer</button><button data-w="cavok">Wolkenlos</button><button data-w="cu">Cumulus</button><button data-w="mix">Durchwachsen</button><button data-w="inv">Dunst/Inversion</button><button data-w="cold">Kaltfront</button><button data-w="ts">Gewitter</button></div></div>
     <p class="wxi" id="wxinfo2"></p>
+    <div class="row"><span>Instrumente</span><div class="seg" id="instsel2"><button data-n="analog">Analog</button><button data-n="digital">Zahlen</button><button data-n="mini">Nur Fahrt/Höhe/g</button></div></div>
     <button id="resumeBtn" class="go">Weiter</button>
     <button id="bailBtn" class="go" style="background:#7b2a1c;color:#fff">Aussteigen (Fallschirm)</button>
     <button id="quitBtn" class="go" style="background:transparent;color:#efe4c6;border-color:var(--ln)">Einsatz abbrechen</button>
   </div>
 </div>
 
+<script>
+/* Fehler beim Laden sichtbar machen statt stumm hängen zu bleiben */
+(function(){function show(t){var e=document.getElementById('loadtxt');if(e){e.style.color='#ff8a70';e.textContent=t;}}
+window.addEventListener('error',function(e){show('Fehler beim Start: '+(e.message||e)+' ('+String(e.filename||'').split('/').pop()+':'+(e.lineno||'?')+'). Bitte diese Zeile an Claude schicken.');});
+window.addEventListener('unhandledrejection',function(e){show('Fehler beim Start: '+((e.reason&&e.reason.message)||e.reason)+'. Bitte diese Zeile an Claude schicken.');});
+window.addEventListener('DOMContentLoaded',function(){var c=document.createElement('canvas'),g=null;try{g=c.getContext('webgl2');}catch(x){}
+  if(!g)show('Dein Browser stellt kein WebGL2 bereit. In den Browser-Einstellungen „Hardwarebeschleunigung verwenden“ einschalten und neu starten (Chrome: Einstellungen → System).');
+  setTimeout(function(){var b=document.getElementById('startBtn');if(b&&b.disabled&&!/Fehler|WebGL/.test(document.getElementById('loadtxt').textContent))show('Der Start dauert ungewöhnlich lange. Seite neu laden (Strg+F5). Wenn es bleibt: Hardwarebeschleunigung prüfen oder ?safe an die Adresse hängen.');},15000);});
+})();
+</script>
 <script src="trystero.bundle.js"></script>
 <script type="module">
 import * as THREE from './three.module.min.js';
@@ -2475,6 +2486,12 @@ function drawInst(){
        :['ATA',clamp(0.55+0.75*clamp(k,0,1)+(th>0.8?(k-1)*1.2:0),0.5,1.45)*hi,0.5,1.5,null,[[0,1.23,'g'],[1.23,1.36,'y'],[1.36,9,'r']],5],
     ['KÜHL °C',T,40,140,Math.round(T)+'',[[40,60,'y'],[60,105,'g'],[105,118,'y'],[118,999,'r']],5]];
   G[4][4]=raf?((G[4][1]>=0?'+':'')+G[4][1].toFixed(1)):G[4][1].toFixed(2);
+  if(settings.inst==='mini'){
+    const w=ib.gw-4,h=Math.round(ib.h*0.8),x0=W/2-1.5*ib.gw;[0,1,2].forEach((i,j)=>{const g=G[i];tile(x0+j*ib.gw+2,ib.y,w,h,g[0],i===1?(raf?Math.round(alt/10)*10:Math.round(alt))+'':g[4],g[5],g[1]);});
+    const fl=[];if(P.flaps)fl.push('KLAPPEN');if(P.gear&&!d.fixedGear)fl.push('FAHRWERK');if(P.brakes)fl.push('BREMSE');if(P.stall>0.05)fl.push('ÜBERZOGEN');
+    if(fl.length)txt(fl.join(' · '),W/2,ib.y+h+14,P.stall>0.05?RC:'#ffe08a',11,'center',600);
+    return;
+  }
   if(settings.inst==='digital'){
     const w=ib.gw-4,h=ib.h;G.forEach((g,i)=>{const v=g[1];tile(ib.x+i*ib.gw+2,ib.y,w,h,g[0],i===1?(raf?Math.round(alt/10)*10:Math.round(alt))+'':g[4],g[5],v);});
   }else G.forEach((g,i)=>gauge(ib.x+ib.gw*(i+0.5),ib.y+ib.r,ib.r,g[1],g[2],g[3],g[0],g[4],g[5],g[6],!!g[7]));
@@ -2568,7 +2585,7 @@ function drawHUD(dt){
 }
 
 /* ================= PvP online: Trystero (WebRTC, Signalisierung über Nostr) wie Pocket Peasants ================= */
-const VERSION='1.3.0';
+const VERSION='1.3.1';
 const TURN_CONFIG={apiUrl:'https://pp-turn.harald-dieterichs21.workers.dev/',
   servers:[{urls:['stun:stun.relay.metered.ca:80','turn:standard.relay.metered.ca:80','turn:standard.relay.metered.ca:80?transport=tcp','turn:standard.relay.metered.ca:443','turns:standard.relay.metered.ca:443?transport=tcp'],
     username:'e084faa1be6656e0573d15ac',credential:'U/NOr2hgyY3z41Tf'}]};
@@ -2938,7 +2955,9 @@ function drawMenuMap(){
   g.strokeStyle='#7a1d12';g.lineWidth=2;g.beginPath();g.arc(X(0),Y(250),7,0,7);g.stroke();
   g.fillStyle='rgba(250,240,215,.85)';g.fillRect(6,Hm-24,96,18);g.fillStyle='#222';g.font='500 12px Oswald';g.fillText('10 km',40,Hm-11);g.fillRect(10,Hm-10,10000*sc,3);
 }
-function markQ(){for(const id of ['qsel','qsel2'])for(const b of $(id).children)b.classList.toggle('sel',b.dataset.q===settings.q);for(const b of $('isel').children)b.classList.toggle('sel',+b.dataset.i===settings.inv);}
+function markInst(){for(const b of $('instsel2').children)b.classList.toggle('sel',b.dataset.n===settings.inst);$('o-inst').value=settings.inst;}
+$('instsel2').addEventListener('click',e=>{const n=e.target.dataset.n;if(!n)return;settings.inst=n;saveSet();markInst();});
+function markQ(){markInst&&markInst();for(const id of ['qsel','qsel2'])for(const b of $(id).children)b.classList.toggle('sel',b.dataset.q===settings.q);for(const b of $('isel').children)b.classList.toggle('sel',+b.dataset.i===settings.inv);}
 function markSc(){
   for(const b of $('scsel').children)b.classList.toggle('sel',b.dataset.c===settings.sc);
   const S=SCN[settings.sc];$('scinfo').textContent=S.info;
