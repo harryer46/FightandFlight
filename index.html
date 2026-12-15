@@ -119,6 +119,7 @@ details b{color:#fff6de}
       <label>Gegner-Können<select id="o-skill"><option value="0">Rekruten</option><option value="1">Frontflieger</option><option value="2">Experten</option></select></label>
       <label>Steuerung<select id="o-ctl"><option value="aim">Zielsteuerung (wie War Thunder)</option><option value="stick">Knüppel (direkt)</option></select></label>
       <label>Empfindlichkeit<select id="o-sens"><option value="2">2 – ruhig</option><option value="3">3</option><option value="4">4</option><option value="5">5 – normal</option><option value="6">6</option><option value="7">7</option><option value="8">8 – flink</option><option value="10">10</option></select></label>
+      <label>Kantenglättung<select id="o-aa"><option value="1">an (MSAA 4×)</option><option value="0">aus (bei weißem Bild)</option></select></label>
       <label>Instrumente<select id="o-inst"><option value="analog">analog, farbig</option><option value="digital">Zahlen</option></select></label>
       <label>Knüppel-Kurve<select id="o-expo"><option value="2">präzise (feine Mitte)</option><option value="1">mittel</option><option value="0">direkt</option></select></label>
       <label>Zielhilfe<select id="o-aid"><option value="2">Markierung + Vorhalt</option><option value="1">nur Markierung</option><option value="0">aus (historisch)</option></select></label>
@@ -138,6 +139,7 @@ details b{color:#fff6de}
       <p><b>Visier:</b> Die Waffen sind auf ~230 m (250 yards) eingeschossen; dort treffen sich die Geschossbahnen. Erst feuern, wenn der Gegner den Ring füllt. Mit 8 MG hast du nur rund 15 Sekunden Munition.</p>
       <p><b>Taktik 1940:</b> Hurricanes greifen die Bomber an, Spitfires binden den Jagdschutz. Gegen Bomber am besten von vorn oder schräg seitlich angreifen, nicht lange von hinten anhängen: Dort sitzen die MG-15-Schützen. Die Bf 109 ist im Steigen und Sturzflug stark, ihre Ruder werden über 400 km/h schwer. Spitfire und Hurricane kurven enger. <b>Negativ-g</b> lässt den Vergaser des Merlin aussetzen: Einer 109, die nach vorn wegdrückt, rollend folgen statt drücken. Die Bf 110 bildet unter Druck einen Abwehrkreis.</p>
       <p><b>Schaden</b> wird nach Trefferzone berechnet: Motor, Kühler (weiße Glykolfahne, Motor überhitzt), Tank (Feuer), Pilot (Panzerplatte hinten), Flügel, Leitwerk. Brennt die Maschine: Pause → Aussteigen.</p>
+      <p><b>Maus + Tastatur</b> (Rechner): Ins Bild klicken fängt die Maus ein. Maus bewegen = Zielkreis (bzw. Knüppel im Knüppel-Modus), linke Taste = Feuer, rechte Taste = Zoom, Mausrad = Gas, mittlere Taste = Zielkreis auf die Nase, C halten + Maus = Umsehen, Esc = Maus freigeben.</p>
       <p>Tastatur: Pfeile/WASD Knüppel bzw. Zielkreis, F Klappen, G Fahrwerk, B Bremse, Shift/Strg Gas, Leertaste Feuer, T Ziel (Shift+T abwählen), Q Waffen, V Ansicht, Z Zoom, M Karte, P Pause.</p>
     </details>
   </div>
@@ -240,7 +242,8 @@ for(const k in AC){const d=AC[k];d.key=k;d.empty=d.mass-d.fuel;
 const FIGHTERS=['SPIT','HURR','BF109','BF110'];
 
 /* ================= Settings ================= */
-const settings={q:isMobile?'low':'high',inv:0,sc:'dover',ac:'SPIT',foe:'BF109',bomb:'mix',alt:5500,dist:12000,skill:1,aid:2,tod:'afternoon',wx:'bob',tgt:'manston',duel:'head',expo:2,pvp:'duel',room:'',ctl:'aim',sens:5,inst:'analog'};
+const settings={q:isMobile?'low':'high',inv:0,sc:'dover',ac:'SPIT',foe:'BF109',bomb:'mix',alt:5500,dist:12000,skill:1,aid:2,tod:'afternoon',wx:'bob',tgt:'manston',duel:'head',expo:2,pvp:'duel',room:'',ctl:'aim',sens:5,inst:'analog',aa:1};
+if(/[?&]safe/.test(location.search))settings.aa=0;
 try{Object.assign(settings,JSON.parse(localStorage.getItem('kanal-set')||'{}'));}catch(e){}
 if(!settings.room)settings.room=Array.from({length:4},()=>'abcdefghjkmnpqrstuvwxyz23456789'[Math.floor(Math.random()*31)]).join('');
 const saveSet=()=>{try{localStorage.setItem('kanal-set',JSON.stringify(settings));}catch(e){}};
@@ -675,7 +678,7 @@ const accMat=new THREE.ShaderMaterial({uniforms:{tC:{value:null},tH:{value:null}
 const accQuad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),accMat);accQuad.frustumCulled=false;const accScene=new THREE.Scene();accScene.add(accQuad);
 const prevCamQ=new THREE.Quaternion();let camJump=true;
 /* ---------- Post-FX: Bloom, Lichtstrahlen, Grading, Vignette, Korn ---------- */
-const sceneRT=new THREE.WebGLRenderTarget(4,4,{depthBuffer:true,samples:4});
+const sceneRT=new THREE.WebGLRenderTarget(4,4,{depthBuffer:true,samples:settings.aa?4:0});
 const bloomRT=[0,1].map(()=>new THREE.WebGLRenderTarget(4,4,{depthBuffer:false}));
 const fsGeo=new THREE.PlaneGeometry(2,2),fsVS=`varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`;
 function fsPass(fs,uniforms){const m=new THREE.ShaderMaterial({uniforms,vertexShader:fsVS,fragmentShader:fs,depthTest:false,depthWrite:false});const me=new THREE.Mesh(fsGeo,m);me.frustumCulled=false;const sc=new THREE.Scene();sc.add(me);return {m,sc};}
@@ -2139,16 +2142,18 @@ const sz=$('stickZone'),sb=$('stickBase'),sk=$('stickKnob');
 // Expo-Kurve mit kleiner Totzone: um die Mitte sehr fein, am Anschlag voller Ausschlag
 function curve(v){const ex=[0.2,0.55,0.85][settings.expo??2],a=Math.abs(v),d=a<0.04?0:(a-0.04)/0.96;return Math.sign(v)*(d*(1-ex)+d*d*d*ex);}
 function setStick(x,y){input.sx=curve(x);const yy=settings.inv?-y:y;input.sy=curve(yy);}
-const AIM={yaw:0,pitch:0,lx:0,ly:0};
+const AIM={yaw:0,pitch:0,lx:0,ly:0,lt:0};
 const aimMode=()=>settings.ctl!=='stick';
 function aimVec(out){return out.set(Math.sin(AIM.yaw)*Math.cos(AIM.pitch),Math.sin(AIM.pitch),-Math.cos(AIM.yaw)*Math.cos(AIM.pitch));}
 function aimFrom(a){AIM.yaw=Math.atan2(a.f.x,-a.f.z);AIM.pitch=Math.asin(clamp(a.f.y,-1,1));}
-const aimSens=()=>0.0021*(0.3+0.17*(+settings.sens||5))*(camera.fov/62);
-sz.addEventListener('pointerdown',e=>{if(stick.id!==null)return;stick.id=e.pointerId;sz.setPointerCapture(e.pointerId);stick.ox=e.clientX;stick.oy=e.clientY;AIM.lx=e.clientX;AIM.ly=e.clientY;
+const aimSens=()=>0.0016*(+settings.sens||5)*(camera.fov/62);   // Stufe 5: 100 px ≈ 46°
+sz.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&tryLock(e))return;if(stick.id!==null)return;stick.id=e.pointerId;try{sz.setPointerCapture(e.pointerId);}catch(x){}stick.ox=e.clientX;stick.oy=e.clientY;AIM.lx=e.clientX;AIM.ly=e.clientY;AIM.lt=performance.now();
   if(aimMode()){$('stickHint').style.display='none';e.preventDefault();return;}
   sb.style.display='block';sb.style.left=(e.clientX-60)+'px';sb.style.top=(e.clientY-60)+'px';setStick(0,0);$('stickHint').style.display='none';e.preventDefault();});
 sz.addEventListener('pointermove',e=>{if(e.pointerId!==stick.id)return;
-  if(aimMode()){const s=aimSens();AIM.yaw+=(e.clientX-AIM.lx)*s;AIM.pitch=clamp(AIM.pitch-(e.clientY-AIM.ly)*s*(settings.inv?-1:1),-1.45,1.45);AIM.lx=e.clientX;AIM.ly=e.clientY;return;}
+  if(aimMode()){const dx=e.clientX-AIM.lx,dy=e.clientY-AIM.ly,now=performance.now(),v=Math.hypot(dx,dy)/Math.max(now-(AIM.lt||now),4);
+    const s=aimSens()*(1+clamp((v-0.35)*1.4,0,2));   // schnelles Wischen dreht weiter (bis 3×)
+    AIM.yaw+=dx*s;AIM.pitch=clamp(AIM.pitch-dy*s*(settings.inv?-1:1),-1.45,1.45);AIM.lx=e.clientX;AIM.ly=e.clientY;AIM.lt=now;return;}
   const R=70;let dx=e.clientX-stick.ox,dy=e.clientY-stick.oy;const l=Math.hypot(dx,dy);if(l>R){dx*=R/l;dy*=R/l;}
   setStick(dx/R,dy/R);sk.style.transform=`translate(${dx}px,${dy}px)`;});
 const stickEnd=e=>{if(e.pointerId!==stick.id)return;stick.id=null;sb.style.display='none';setStick(0,0);sk.style.transform='';};
@@ -2161,6 +2166,18 @@ lzEl.addEventListener('pointermove',e=>{if(e.pointerId!==look.id)return;const R=
   look.mv=Math.max(look.mv,Math.hypot(dx,dy));look.tx=dx/R;look.ty=-dy/R;lkEl.style.transform=`translate(${dx}px,${dy}px)`;});
 const lookEnd=e=>{if(e.pointerId!==look.id)return;look.id=null;look.tx=look.ty=0;lbEl.style.display='none';lkEl.style.transform='';};
 lzEl.addEventListener('pointerup',lookEnd);lzEl.addEventListener('pointercancel',lookEnd);
+const mouse={locked:false,sx:0,sy:0,look:false};
+function tryLock(e){if(state!=='play'||mouse.locked)return false;try{const r=document.body.requestPointerLock&&document.body.requestPointerLock();if(r&&r.catch)r.catch(()=>{});}catch(x){return false;}e.preventDefault();return true;}
+$('gl').addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')tryLock(e);});
+document.addEventListener('pointerlockchange',()=>{mouse.locked=!!document.pointerLockElement;if(!mouse.locked){input.fireHeld=false;mouse.sx=mouse.sy=0;}});
+document.addEventListener('mousemove',e=>{if(!mouse.locked||state!=='play')return;const dx=e.movementX||0,dy=e.movementY||0;
+  if(mouse.look||keys.KeyC){look.mx=clamp((look.mx||0)+dx*0.004,-1,1);look.my=clamp((look.my||0)-dy*0.004,-1,1);return;}
+  if(aimMode()){const s=0.00055*(+settings.sens||5)*(camera.fov/62);AIM.yaw+=dx*s;AIM.pitch=clamp(AIM.pitch-dy*s*(settings.inv?-1:1),-1.45,1.45);}
+  else{const k=0.0009*(+settings.sens||5);mouse.sx=clamp(mouse.sx+dx*k,-1,1);mouse.sy=clamp(mouse.sy+dy*k*(settings.inv?-1:1),-1,1);}});
+document.addEventListener('mousedown',e=>{if(!mouse.locked||state!=='play')return;if(e.button===0)input.fireHeld=true;else if(e.button===2)action('zoom');else if(e.button===1){mouse.sx=mouse.sy=0;aimFrom(player);}e.preventDefault();});
+document.addEventListener('mouseup',e=>{if(e.button===0&&mouse.locked)input.fireHeld=false;});
+document.addEventListener('contextmenu',e=>{if(mouse.locked||state==='play')e.preventDefault();});
+addEventListener('wheel',e=>{if(state!=='play')return;input.thr=clamp(input.thr-Math.sign(e.deltaY)*0.05,0,1);updThrUI();e.preventDefault();},{passive:false});
 const qLY=new THREE.Quaternion(),qLP=new THREE.Quaternion(),YA=new V3(0,1,0);
 const thEl=$('thr');let thId=null;
 function updThrUI(){const p=input.thr*100;$('thrFill').style.height=p+'%';$('thrKnob').style.top=(100-p)+'%';}
@@ -2235,6 +2252,7 @@ function applyPlayerInput(h){
     P.throttle=input.thr;if(input.fireHeld&&P.dmg.pilot>0)fireGuns(P,h,input.gunSel);return;
   }
   P.protect=false;
+  if(mouse.locked&&!(kx||ky)){mouse.sx*=Math.exp(-h*0.6);mouse.sy*=Math.exp(-h*0.6);sx=curve(mouse.sx);sy=curve(mouse.sy);}
   if(kx||ky){sx=clamp(kx,-1,1);sy=clamp(ky,-1,1)*(settings.inv?-1:1);}
   if(keys.ShiftLeft||keys.ShiftRight||keys.Equal){input.thr=clamp(input.thr+0.4*h,0,1);updThrUI();}
   if(keys.ControlLeft||keys.ControlRight||keys.Minus){input.thr=clamp(input.thr-0.4*h,0,1);updThrUI();}
@@ -2315,7 +2333,8 @@ function sync(dt){
 function updateCamera(dt){
   const a=player;if(!a)return;
   const kl=(keys.KeyJ?-1:0)+(keys.KeyL?1:0),ki=(keys.KeyI?1:0)+(keys.KeyK?-1:0);
-  const lx=look.tx||kl,ly=look.ty||ki;
+  if(!(keys.KeyC||mouse.look)){look.mx=(look.mx||0)*Math.exp(-dt*6);look.my=(look.my||0)*Math.exp(-dt*6);}
+  const lx=look.tx||kl||look.mx||0,ly=look.ty||ki||look.my||0;
   // Knüppelstellung = Blickwinkel: Rand = 180° zur Seite/nach hinten, 90° hoch, 75° runter; loslassen federt zurück
   const lc=v=>Math.sign(v)*(0.35*Math.abs(v)+0.65*v*v);
   const ty=lc(lx)*Math.PI,tp=(ly>0?lc(ly)*90:lc(ly)*75)*D2R;
@@ -2544,11 +2563,12 @@ function drawHUD(dt){
   drawCockpit();
   if(player.alive&&view!=='chute'){drawMarkers();drawSight();drawAim();}
   drawFx(dt);
+  if(state==='play'&&!mouse.locked&&matchMedia('(pointer:fine)').matches)txt('Klick ins Bild: Maussteuerung (Esc gibt die Maus frei)',W/2,H-34,'rgba(239,228,198,.7)',12,'center');
   if(state==='play'||state==='pause'){drawMap();drawDamage();if(player.alive)drawInst();drawMsgs();drawStatus();}
 }
 
 /* ================= PvP online: Trystero (WebRTC, Signalisierung über Nostr) wie Pocket Peasants ================= */
-const VERSION='1.2.0';
+const VERSION='1.3.0';
 const TURN_CONFIG={apiUrl:'https://pp-turn.harald-dieterichs21.workers.dev/',
   servers:[{urls:['stun:stun.relay.metered.ca:80','turn:standard.relay.metered.ca:80','turn:standard.relay.metered.ca:80?transport=tcp','turn:standard.relay.metered.ca:443','turns:standard.relay.metered.ca:443?transport=tcp'],
     username:'e084faa1be6656e0573d15ac',credential:'U/NOr2hgyY3z41Tf'}]};
@@ -2937,9 +2957,9 @@ function markSc(){
 }
 $('scsel').addEventListener('click',e=>{const c=e.target.dataset.c;if(!c)return;settings.sc=c;markSc();});
 $('acsel').addEventListener('click',e=>{const a=e.target.dataset.a;if(!a||e.target.disabled)return;settings.ac=a;if(settings.sc==='pvp'){NET.ready=false;sendLob();}markSc();});
-for(const [id,k] of [['o-ctl','ctl'],['o-sens','sens'],['o-inst','inst'],['o-tgt','tgt'],['o-duel','duel'],['o-expo','expo'],['o-bomb','bomb'],['o-foe','foe'],['o-alt','alt'],['o-dist','dist'],['o-skill','skill'],['o-aid','aid'],['o-tod','tod']]){
+for(const [id,k] of [['o-aa','aa'],['o-ctl','ctl'],['o-sens','sens'],['o-inst','inst'],['o-tgt','tgt'],['o-duel','duel'],['o-expo','expo'],['o-bomb','bomb'],['o-foe','foe'],['o-alt','alt'],['o-dist','dist'],['o-skill','skill'],['o-aid','aid'],['o-tod','tod']]){
   const el=$(id);el.value=String(settings[k]);if(el.selectedIndex<0)el.selectedIndex=0;settings[k]=isNaN(+el.value)?el.value:+el.value;
-  el.addEventListener('change',()=>{settings[k]=isNaN(+el.value)?el.value:+el.value;saveSet();if(k==='tod')selectWx(wxState.key);markSc();});
+  el.addEventListener('change',()=>{settings[k]=isNaN(+el.value)?el.value:+el.value;saveSet();if(k==='aa'){sceneRT.samples=settings.aa?4:0;sceneRT.dispose();applyQuality();wb.done=!settings.aa;}if(k==='tod')selectWx(wxState.key);markSc();});
 }
 for(const id of ['qsel','qsel2'])$(id).addEventListener('click',e=>{const q=e.target.dataset.q;if(!q)return;settings.q=q;saveSet();markQ();applyQuality();});
 for(const id of ['wxsel','wxsel2'])$(id).addEventListener('click',e=>{const w=e.target.dataset.w;if(w)selectWx(w);});
@@ -2977,6 +2997,8 @@ $('againBtn').addEventListener('click',()=>{if(settings.sc==='pvp'){$('over').st
 $('o-room').value=settings.room;$('o-room').addEventListener('change',()=>{settings.room=$('o-room').value.toLowerCase().replace(/[^a-z0-9-]/g,'').slice(0,16);$('o-room').value=settings.room;saveSet();netUI();});
 $('pvpsel').addEventListener('click',e=>{const p=e.target.dataset.p;if(!p||e.target.disabled)return;settings.pvp=p;saveSet();NET.ready=false;sendLob();netUI();});
 
+const wb={n:0,hits:0,done:false};
+function safeGfx(){settings.aa=0;settings.q='low';saveSet();sceneRT.samples=0;sceneRT.dispose();markQ();applyQuality();$('o-aa').value='0';msg('Weißes Bild erkannt – Kantenglättung aus, Grafik Niedrig',AC_);}
 /* ================= Hauptschleife ================= */
 let last=performance.now(),fpsA=60;
 const menuCam=()=>{const t=performance.now()/1000;camera.position.set(-2500+Math.sin(t*0.03)*2500,1400,3500+Math.cos(t*0.03)*2000);camera.lookAt(0,200,-1000);};
@@ -3006,6 +3028,10 @@ function frame(now){
     comp.material.uniforms.tC.value=dst.texture;}
   renderer.setRenderTarget(sceneRT);renderer.render(compScene,orthoCam);renderer.render(fgScene,camera);
   postFX();
+  // Schutz gegen weißes Bild (manche PC-Grafiktreiber mit Kantenglättung): Stichproben lesen, notfalls sicherer Modus
+  if(state==='play'&&settings.aa&&!wb.done&&++wb.n%45===0){try{const g=renderer.getContext(),px=new Uint8Array(4),w=g.drawingBufferWidth,h=g.drawingBufferHeight;let white=0;
+      for(const [x,y] of [[w>>1,h>>1],[8,8],[w-8,h>>2],[w>>2,h-8]]){g.readPixels(x,y,1,1,g.RGBA,g.UNSIGNED_BYTE,px);if(px[0]>=250&&px[1]>=250&&px[2]>=250)white++;}
+      wb.hits=white>=3?wb.hits+1:0;if(wb.hits>=2){wb.done=true;safeGfx();}if(wb.n>900)wb.done=true;}catch(e){wb.done=true;}}
   if(state==='play')sfx.tick(dt);
   drawHUD(dt);
 }
