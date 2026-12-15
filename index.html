@@ -71,6 +71,7 @@ details b{color:#fff6de}
 .wxi{margin:4px 0 0;font:400 14px/1.35 'Special Elite',monospace;color:#d6c79f;white-space:pre-wrap;overflow-wrap:anywhere}
 #rot{position:fixed;inset:auto 0 0 0;z-index:20;background:rgba(120,70,0,.85);color:#fff;text-align:center;padding:8px;font:600 15px Oswald;display:none}
 @media (orientation:portrait){body.play #rot{display:block}}
+.rb.off{opacity:.35}
 </style>
 </head>
 <body>
@@ -120,6 +121,7 @@ details b{color:#fff6de}
       <label>Steuerung<select id="o-ctl"><option value="aim">Zielsteuerung (wie War Thunder)</option><option value="stick">Knüppel (direkt)</option></select></label>
       <label>Empfindlichkeit<select id="o-sens"><option value="2">2 – ruhig</option><option value="3">3</option><option value="4">4</option><option value="5">5 – normal</option><option value="6">6</option><option value="7">7</option><option value="8">8 – flink</option><option value="10">10</option></select></label>
       <label>Kantenglättung<select id="o-aa"><option value="1">an (MSAA 4×)</option><option value="0">aus (bei weißem Bild)</option></select></label>
+      <label>Luftbremsen<select id="o-brk"><option value="hist">historisch (nur Ju 87 / Ju 88)</option><option value="all">für alle (Spielhilfe)</option></select></label>
       <label>Instrumente<select id="o-inst"><option value="analog">analog, farbig</option><option value="digital">kompakt: alle als Zahlen</option><option value="mini">kompakt: nur Fahrt, Höhe, g</option></select></label>
       <label>Knüppel-Kurve<select id="o-expo"><option value="2">präzise (feine Mitte)</option><option value="1">mittel</option><option value="0">direkt</option></select></label>
       <label>Zielhilfe<select id="o-aid"><option value="2">Markierung + Vorhalt</option><option value="1">nur Markierung</option><option value="0">aus (historisch)</option></select></label>
@@ -206,54 +208,54 @@ const MG15={name:'MG 15',v0:755,rof:1000,dmg:1,cdk:0.0007,tr:3,cal:7.9};
 const BOMBS={SC250:{name:'SC 250',m:250,d:0.37,cd:0.25,blast:45},SC50:{name:'SC 50',m:50,d:0.2,cd:0.25,blast:18}};
 function wingGuns(def,xs,y,z,ammo,conv=230){return xs.flatMap(x=>[{g:def,x,y,z,n:ammo,conv},{g:def,x:-x,y,z,n:ammo,conv}]);}
 const AC={
-  SPIT:{name:'Spitfire Mk Ia',short:'Spitfire',side:'raf',role:'fighter',mass:2700,fuel:255,S:22.48,span:11.23,len:9.12,cd0:0.021,k:0.063,clmax:1.36,
-    P:768,nEng:1,fth:5200,wep:1.24,merlin:1,gmax:6.5,roll:1.75,rollQ:7000,vHeavy:170,vne:200,hp:1,armor:0.6,
+  SPIT:{name:'Spitfire Mk Ia',short:'Spitfire',side:'raf',role:'fighter',mass:2700,fuel:255,S:22.48,span:11.23,len:9.12,cd0:0.0172,k:0.0787,clmax:1.36,
+    P:768,prop:0.783,nEng:1,fth:5200,wep:1.24,merlin:1,gmax:6.5,roll:1.75,rollQ:7000,vHeavy:170,vne:200,hp:1,armor:0.6,
     guns:wingGuns(BROWNING,[1.55,1.95,2.45,2.9],-0.1,0.6,300),gunners:[],eng:[[0,0,3.2]],rad:[1.6,-0.5,0.2],tank:[0,0.1,2.0],
     cam:'raf',col:{top:[0x4a4a30,0x7a6340],bot:0xb9c7b0},sound:'merlin',cockpit:[0,1.0,0.2]},
-  HURR:{name:'Hurricane Mk I',short:'Hurricane',side:'raf',role:'fighter',mass:3000,fuel:285,S:23.92,span:12.19,len:9.84,cd0:0.0252,k:0.057,clmax:1.4,
-    P:768,nEng:1,fth:5200,wep:1.24,merlin:1,gmax:6.5,roll:1.6,rollQ:6000,vHeavy:150,vne:175,hp:1.25,armor:0.6,
+  HURR:{name:'Hurricane Mk I',short:'Hurricane',side:'raf',role:'fighter',mass:3000,fuel:285,S:23.92,span:12.19,len:9.84,cd0:0.0204,k:0.0629,clmax:1.4,
+    P:768,prop:0.801,nEng:1,fth:5200,wep:1.24,merlin:1,gmax:6.5,roll:1.6,rollQ:6000,vHeavy:150,vne:175,hp:1.25,armor:0.6,
     guns:wingGuns(BROWNING,[1.9,2.15,2.4,2.65],-0.15,0.7,334),gunners:[],eng:[[0,0,3.3]],rad:[0,-0.9,-0.4],tank:[0,0.1,1.8],
     cam:'raf',col:{top:[0x4a4a30,0x7a6340],bot:0xb9c7b0},sound:'merlin',cockpit:[0,1.05,-0.2]},
-  BF109:{name:'Bf 109 E-4',short:'Bf 109',side:'lw',role:'fighter',mass:2610,fuel:290,S:16.05,span:9.87,len:8.64,cd0:0.0255,k:0.058,clmax:1.48,
-    P:800,nEng:1,fth:4500,wep:1.1,merlin:0,gmax:6.5,roll:1.7,rollQ:5500,vHeavy:125,vne:210,hp:1,armor:0.65,
+  BF109:{name:'Bf 109 E-4',short:'Bf 109',side:'lw',role:'fighter',mass:2610,fuel:290,S:16.05,span:9.87,len:8.64,cd0:0.0263,k:0.0715,clmax:1.48,
+    P:800,prop:0.916,nEng:1,fth:4500,wep:1.1,merlin:0,gmax:6.5,roll:1.7,rollQ:5500,vHeavy:125,vne:210,hp:1,armor:0.65,
     guns:[{g:MG17,x:0.22,y:0.55,z:2.0,n:1000,conv:200},{g:MG17,x:-0.22,y:0.55,z:2.0,n:1000,conv:200},{g:MGFF,x:2.2,y:-0.1,z:0.5,n:60,conv:200},{g:MGFF,x:-2.2,y:-0.1,z:0.5,n:60,conv:200}],
     gunners:[],eng:[[0,0,2.9]],rad:[1.4,-0.55,0.1],tank:[0,0,-0.6],
     cam:'lw',col:{top:[0x3a4a35,0x2c3a2c],bot:0x8fb3d0,nose:0xe0c020},sound:'db',cockpit:[0,0.95,0.3]},
-  BF110:{name:'Bf 110 C-4',short:'Bf 110',side:'lw',role:'heavy',mass:6750,fuel:1000,S:38.4,span:16.25,len:12.1,cd0:0.0235,k:0.051,clmax:1.4,
-    P:800,nEng:2,fth:4500,wep:1.1,merlin:0,gmax:6,roll:1.05,rollQ:7000,vHeavy:140,vne:200,hp:2,armor:0.5,
+  BF110:{name:'Bf 110 C-4',short:'Bf 110',side:'lw',role:'heavy',mass:6750,fuel:1000,S:38.4,span:16.25,len:12.1,cd0:0.0227,k:0.0683,clmax:1.4,
+    P:800,prop:0.907,nEng:2,fth:4500,wep:1.1,merlin:0,gmax:6,roll:1.05,rollQ:7000,vHeavy:140,vne:200,hp:2,armor:0.5,
     guns:[{g:MG17,x:0.25,y:0.5,z:4.5,n:1000,conv:300},{g:MG17,x:-0.25,y:0.5,z:4.5,n:1000,conv:300},{g:MG17,x:0.35,y:0.3,z:4.3,n:1000,conv:300},{g:MG17,x:-0.35,y:0.3,z:4.3,n:1000,conv:300},
       {g:MGFF,x:0.3,y:-0.4,z:3.2,n:180,conv:300},{g:MGFF,x:-0.3,y:-0.4,z:3.2,n:180,conv:300}],
     gunners:[{g:MG15,x:0,y:1.0,z:-1.0,dir:[0,0.35,-1],arc:62,n:750}],eng:[[2.6,0,1.6],[-2.6,0,1.6]],rad:[3.6,-0.2,0.3],tank:[1.8,0,0],
     cam:'lw',col:{top:[0x3a4a35,0x2c3a2c],bot:0x8fb3d0},sound:'db',cockpit:[0,1.1,1.6],twinTail:1},
-  HE111:{name:'He 111 H-2',short:'He 111',side:'lw',role:'bomber',mass:12500,fuel:2500,S:87.6,span:22.6,len:16.4,cd0:0.026,k:0.06,clmax:1.3,
-    P:860,nEng:2,fth:4000,wep:1.05,merlin:0,gmax:3,roll:0.6,rollQ:8000,vHeavy:120,vne:150,hp:4.2,armor:0.4,
+  HE111:{name:'He 111 H-2',short:'He 111',side:'lw',role:'bomber',mass:12500,fuel:2500,S:87.6,span:22.6,len:16.4,cd0:0.0197,k:0.0663,clmax:1.3,
+    P:860,prop:0.897,nEng:2,fth:4000,wep:1.05,merlin:0,gmax:3,roll:0.6,rollQ:8000,vHeavy:120,vne:150,hp:4.2,armor:0.4,
     guns:[],gunners:[{g:MG15,x:0,y:0.1,z:7.6,dir:[0,-0.1,1],arc:40,n:600},{g:MG15,x:0,y:1.3,z:-1.5,dir:[0,0.45,-1],arc:55,n:900},{g:MG15,x:0,y:-1.1,z:-1.0,dir:[0,-0.45,-1],arc:50,n:900},{g:MG15,x:0.7,y:0.3,z:-2.5,dir:[1,0.1,-0.2],arc:40,n:600},{g:MG15,x:-0.7,y:0.3,z:-2.5,dir:[-1,0.1,-0.2],arc:40,n:600}],
     eng:[[3.4,0,2.4],[-3.4,0,2.4]],rad:[3.4,-0.4,2.8],tank:[2.2,0,0],bombs:['SC250',8],
     cam:'lw',col:{top:[0x3a4a35,0x2c3a2c],bot:0x8fb3d0},sound:'jumo',cockpit:[0,0.3,7]},
-  DO17:{name:'Do 17 Z-2',short:'Do 17',side:'lw',role:'bomber',mass:8600,fuel:1400,S:55,span:18,len:15.8,cd0:0.025,k:0.06,clmax:1.35,
-    P:735,nEng:2,fth:4000,wep:1.05,merlin:0,gmax:3.5,roll:0.7,rollQ:8000,vHeavy:125,vne:160,hp:3.2,armor:0.4,
+  DO17:{name:'Do 17 Z-2',short:'Do 17',side:'lw',role:'bomber',mass:8600,fuel:1400,S:55,span:18,len:15.8,cd0:0.0236,k:0.059,clmax:1.35,
+    P:735,prop:0.754,nEng:2,fth:4000,wep:1.05,merlin:0,gmax:3.5,roll:0.7,rollQ:8000,vHeavy:125,vne:160,hp:3.2,armor:0.4,
     guns:[],gunners:[{g:MG15,x:0,y:0.4,z:6.3,dir:[0,-0.1,1],arc:40,n:600},{g:MG15,x:0,y:1.2,z:3.5,dir:[0,0.4,-1],arc:50,n:750},{g:MG15,x:0,y:-0.8,z:3.5,dir:[0,-0.45,-1],arc:45,n:750},{g:MG15,x:0.6,y:0.7,z:4.2,dir:[1,0,0.1],arc:35,n:500}],
     eng:[[2.7,0,2.6],[-2.7,0,2.6]],rad:[2.7,-0.3,3.1],tank:[1.8,0,0.5],bombs:['SC50',20],
     cam:'lw',col:{top:[0x3a4a35,0x2c3a2c],bot:0x8fb3d0},sound:'bramo',cockpit:[0,0.8,4.8],twinTail:1},
-  JU88:{name:'Ju 88 A-1',short:'Ju 88',side:'lw',role:'bomber',mass:10500,fuel:1700,S:52.5,span:18.3,len:14.4,cd0:0.024,k:0.056,clmax:1.35,
-    P:860,nEng:2,fth:4000,wep:1.05,merlin:0,gmax:4,roll:0.85,rollQ:8000,vHeavy:135,vne:180,hp:3.4,armor:0.45,
+  JU88:{name:'Ju 88 A-1',short:'Ju 88',side:'lw',role:'bomber',mass:10500,fuel:1700,S:52.5,span:18.3,len:14.4,cd0:0.0219,k:0.05,clmax:1.35,
+    P:860,prop:0.786,nEng:2,fth:4000,wep:1.05,merlin:0,gmax:4,roll:0.85,rollQ:8000,vHeavy:135,vne:180,hp:3.4,armor:0.45,
     guns:[],gunners:[{g:MG15,x:0.2,y:0.6,z:5.2,dir:[0,0,1],arc:30,n:500},{g:MG15,x:0,y:1.2,z:3.2,dir:[0,0.4,-1],arc:45,n:750},{g:MG15,x:0,y:-0.8,z:3.6,dir:[0,-0.45,-1],arc:40,n:750}],
     eng:[[2.8,-0.1,2.6],[-2.8,-0.1,2.6]],rad:[2.8,0,3.6],tank:[2.0,0,0.5],bombs:['SC250',6],
     cam:'lw',col:{top:[0x3a4a35,0x2c3a2c],bot:0x8fb3d0},sound:'jumo',cockpit:[0,1.1,3.6]},
-  JU87:{name:'Ju 87 B-2',short:'Ju 87',side:'lw',role:'dive',mass:4250,fuel:350,S:31.9,span:13.8,len:11.1,cd0:0.034,k:0.065,clmax:1.4,
-    P:860,nEng:1,fth:1500,wep:1.05,merlin:0,gmax:6,roll:1.0,rollQ:6000,vHeavy:140,vne:170,hp:1.7,armor:0.5,
+  JU87:{name:'Ju 87 B-2',short:'Ju 87',side:'lw',role:'dive',mass:4250,fuel:350,S:31.9,span:13.8,len:11.1,cd0:0.0236,k:0.0615,clmax:1.4,
+    P:860,prop:0.733,nEng:1,fth:1500,wep:1.05,merlin:0,gmax:6,roll:1.0,rollQ:6000,vHeavy:140,vne:170,hp:1.7,armor:0.5,
     guns:[{g:MG17,x:2.6,y:-0.3,z:0.7,n:500,conv:250},{g:MG17,x:-2.6,y:-0.3,z:0.7,n:500,conv:250}],gunners:[{g:MG15,x:0,y:0.9,z:-1.6,dir:[0,0.3,-1],arc:50,n:900}],
     eng:[[0,0,3.5]],rad:[0,-0.9,3.0],tank:[1.7,-0.1,0.4],bombs:['SC250',1],
     cam:'lw',col:{top:[0x3a4a35,0x2c3a2c],bot:0x8fb3d0},sound:'jumo',cockpit:[0,1.0,0.6]}
 };
 for(const k in AC){const d=AC[k];d.key=k;d.empty=d.mass-d.fuel;
-  d.combatFlaps=['BF109','BF110','JU87','JU88'].includes(k);   // Spitfire/Hurricane: Klappen nur ganz oder gar nicht
+  d.combatFlaps=['BF109','BF110','JU87'].includes(k);   // Bf 109/110: Klappen per Handrad stufenlos, Ju 87 Kampfstellung; Spitfire/Hurricane/Bomber: nur Landestellung
   d.vFlapC=118;d.vFlapL=k==='SPIT'||k==='HURR'?74:78;d.vGear=k==='SPIT'||k==='HURR'?78:k==='BF109'?95:90;d.fixedGear=k==='JU87';
   d.realBrakes=k==='JU87'||k==='JU88';}
 const FIGHTERS=['SPIT','HURR','BF109','BF110'];
 
 /* ================= Settings ================= */
-const settings={q:isMobile?'low':'high',inv:0,sc:'dover',ac:'SPIT',foe:'BF109',bomb:'mix',alt:5500,dist:12000,skill:1,aid:2,tod:'afternoon',wx:'bob',tgt:'manston',duel:'head',expo:2,pvp:'duel',room:'',ctl:'aim',sens:5,inst:'analog',aa:1};
+const settings={q:isMobile?'low':'high',inv:0,sc:'dover',ac:'SPIT',foe:'BF109',bomb:'mix',alt:5500,dist:12000,skill:1,aid:2,tod:'afternoon',wx:'bob',tgt:'manston',duel:'head',expo:2,pvp:'duel',room:'',ctl:'aim',sens:5,inst:'analog',brk:'hist',aa:1};
 if(/[?&]safe/.test(location.search))settings.aa=0;
 try{Object.assign(settings,JSON.parse(localStorage.getItem('kanal-set')||'{}'));}catch(e){}
 if(!settings.room)settings.room=Array.from({length:4},()=>'abcdefghjkmnpqrstuvwxyz23456789'[Math.floor(Math.random()*31)]).join('');
@@ -1251,7 +1253,7 @@ function flight(a,h){
   const L=CL*q*S;
   // Motor(en)
   let P=0;for(const e of a.eng)P+=engPow(a,at,a.pos.y,e,a.throttle);
-  const eta=0.82*(1-clamp((M-0.6)/0.3,0,0.45));
+  const eta=(d.prop||1)*0.82*(1-clamp((M-0.6)/0.3,0,0.45));
   const T=P*eta/Math.sqrt(V*V+45*45);
   const cd0=d.cd0*compress(M)+(1-D.fuse)*0.006+(1-wingK)*0.01+(a.brakes?(d.role==='dive'?0.065:0.045):0)+[0,0.005,0.03][fl]+(a.gear&&d.key!=='JU87'?0.018:0)+(a.gearBroken?0.01:0)+(a.bombs&&a.bombs.n&&d.role==='dive'?0.004:0);
   const Dr=(cd0+d.k*CL*CL+(over>0?0.3*ssJ(0,10,over):0))*q*S;
@@ -2242,6 +2244,7 @@ function updBtnLabels(){
   if(!player)return;const lw=player.def.side==='lw';
   $('l-flap').textContent=['ein','Kampf','Landung'][player.flaps|0];$('l-gear').textContent=player.def.fixedGear?'starr':player.gear?'aus':'ein';
   $('b-flap').classList.toggle('on',!!player.flaps);$('b-gear').classList.toggle('on',!!player.gear&&!player.def.fixedGear);
+  $('b-brk').classList.toggle('off',!(player.def.realBrakes||settings.brk==='all'));
   $('thrLbl').textContent=lw?'NOT':'+12 lb';
   $('l-gun').textContent=player.guns.some(g=>g.g.cal>15)?['alle','MG 17','MG FF'][input.gunSel]:'8 × MG';
 }
@@ -2251,7 +2254,8 @@ function applyPlayerInput(h){
   let sx=input.sx,sy=input.sy;
   const k=c=>keys[c]?1:0;
   const kx=k('KeyD')+k('ArrowRight')-k('KeyA')-k('ArrowLeft'),ky=k('KeyS')+k('ArrowDown')-k('KeyW')-k('ArrowUp');
-  P.brakes=input.brk;
+  P.brakes=input.brk&&(P.def.realBrakes||settings.brk==='all');
+  if(input.brk&&!P.brakes&&!input.brkMsg){input.brkMsg=1;msg(P.def.short+' hat keine Luftbremsen (Optionen: „Luftbremsen für alle“)','#cdbb90');}if(!input.brk)input.brkMsg=0;
   if(aimMode()&&P.dmg.pilot>0&&!P.onGround){
     if(kx||ky){AIM.yaw+=kx*1.1*h;AIM.pitch=clamp(AIM.pitch-ky*0.9*h*(settings.inv?-1:1),-1.45,1.45);}
     aimVec(tAim);P.protect=true;
@@ -2585,7 +2589,7 @@ function drawHUD(dt){
 }
 
 /* ================= PvP online: Trystero (WebRTC, Signalisierung über Nostr) wie Pocket Peasants ================= */
-const VERSION='1.3.1';
+const VERSION='1.3.2';
 const TURN_CONFIG={apiUrl:'https://pp-turn.harald-dieterichs21.workers.dev/',
   servers:[{urls:['stun:stun.relay.metered.ca:80','turn:standard.relay.metered.ca:80','turn:standard.relay.metered.ca:80?transport=tcp','turn:standard.relay.metered.ca:443','turns:standard.relay.metered.ca:443?transport=tcp'],
     username:'e084faa1be6656e0573d15ac',credential:'U/NOr2hgyY3z41Tf'}]};
@@ -2976,7 +2980,7 @@ function markSc(){
 }
 $('scsel').addEventListener('click',e=>{const c=e.target.dataset.c;if(!c)return;settings.sc=c;markSc();});
 $('acsel').addEventListener('click',e=>{const a=e.target.dataset.a;if(!a||e.target.disabled)return;settings.ac=a;if(settings.sc==='pvp'){NET.ready=false;sendLob();}markSc();});
-for(const [id,k] of [['o-aa','aa'],['o-ctl','ctl'],['o-sens','sens'],['o-inst','inst'],['o-tgt','tgt'],['o-duel','duel'],['o-expo','expo'],['o-bomb','bomb'],['o-foe','foe'],['o-alt','alt'],['o-dist','dist'],['o-skill','skill'],['o-aid','aid'],['o-tod','tod']]){
+for(const [id,k] of [['o-aa','aa'],['o-ctl','ctl'],['o-sens','sens'],['o-inst','inst'],['o-brk','brk'],['o-tgt','tgt'],['o-duel','duel'],['o-expo','expo'],['o-bomb','bomb'],['o-foe','foe'],['o-alt','alt'],['o-dist','dist'],['o-skill','skill'],['o-aid','aid'],['o-tod','tod']]){
   const el=$(id);el.value=String(settings[k]);if(el.selectedIndex<0)el.selectedIndex=0;settings[k]=isNaN(+el.value)?el.value:+el.value;
   el.addEventListener('change',()=>{settings[k]=isNaN(+el.value)?el.value:+el.value;saveSet();if(k==='aa'){sceneRT.samples=settings.aa?4:0;sceneRT.dispose();applyQuality();wb.done=!settings.aa;}if(k==='tod')selectWx(wxState.key);markSc();});
 }
